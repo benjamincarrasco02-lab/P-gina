@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plataforma de Apoyo Social - ODS 1 Chile</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Red de Apoyo Social Chile</h1>
+    <p>ODS 1 Fin de la Pobreza | Proyecto de Ingeniería y Desarrollo Sustentable</p>
+  </header>
+
+  <main>
+    <p class="priv"><strong>Privacidad:</strong> no pedimos ClaveÚnica, claves bancarias ni datos personales. Las respuestas son para ordenar las ayudas del navegador y no se envían a ningún servidor (No tengo plata). Solo se guardan en este dispositivo con contadores (clics, valoraciones y tiempos) hasta que los borres abajo. Esta guía orienta: la elegibilidad real la evalúa cada institución.</p>
+
+    <form id="f" class="filtros" onsubmit="return false">
+      <label>¿Cuál describe mejor tu situación actual?
+        <select name="situacion">
+          <option value="">Selecciona una situación...</option>
+          <option value="m">Persona mayor</option>
+          <option value="f">Hogar monoparental</option>
+          <option value="c">Persona cesante</option>
+          <option value="k">Familia en campamento o asentamiento</option>
+          <option value="e">Estudiante</option>
+        </select>
+      </label>
+      <label>¿En qué tramo del RSH estás?
+        <select name="tramo_rsh">
+          <option value="">Prefiero no indicarlo</option>
+          <option value="40">Hasta 40%</option>
+          <option value="60">41% - 60%</option>
+          <option value="70">61% - 70%</option>
+          <option value="99">Más de 70%</option>
+          <option value="nr">No tengo RSH / no lo sé</option>
+        </select>
+      </label>
+      <label>¿En qué comuna de Chile resides?        
+        <select name="comuna">
+          <option value="">Selecciona...</option>
+          <option value="coquimbo">Coquimbo</option>
+          <option value="laserena">La Serena</option>
+          <option value="otra">Otra comuna</option>
+        </select>
+      </label>
+      <label>¿Tienes ClaveÚnica activa ahora mismo?
+        <select name="clave_unica">
+          <option value="">Prefiero no responder</option>
+          <option value="si">Sí</option>
+          <option value="no">No</option>
+          <option value="pres">Prefiero atención presencial</option>
+        </select>
+      </label>
+      <div id="necs" class="necs"></div>
+    </form>
+
+    <div id="nota"></div>
+    <section id="res" class="grid"></section>
+
+    <div class="divisor-seccion">
+      <h2>Indicadores del proyecto</h2>
+      <p>Se calculan solo con datos de este dispositivo.</p>
+    </div>
+    <div id="panel" class="priv"></div>
+    <button class="btn" onclick="borrar()" style="border:0;cursor:pointer">Borrar mis datos guardados</button>
+  </main>
+
+  <footer>
+    <p>Proyecto Fin De la Pobreza - Benjamín Carrasco (Genio que no ha nacido)  - 2026</p>
+  </footer>
+
+  <script>
+    const V = "https://www.ventanillaunicasocial.gob.cl/ficha/",
+          M = "https://www.minvu.gob.cl/",
+          S = "https://sence.gob.cl/personas/",
+          C = "https://www.chileatiende.gob.cl/fichas/";
+
+    const G = {
+      m: ["Salud y dependencia", "Servicios básicos", "Redes de apoyo y alimentación"],
+      f: ["Cuidado y crianza de los hijos", "Apoyo económico para el hogar"],
+      c: ["Riesgo de perder la vivienda", "Falta de ingresos para alimentación", "Reincorporación al mercado laboral"],
+      k: ["Agua y saneamiento", "Protección ante emergencias climáticas", "Regularización y vivienda definitiva"],
+      e: ["Alimentación diaria", "Movilidad hogar-institución", "Vivienda o alojamiento"]
+    };
+    const E = { a: "Postulación abierta", c: "Revisar calendario", x: "Convocatoria cerrada", o: "Orientación municipal" };
+    const MU = {
+      coquimbo: ["Municipalidad de Coquimbo", "https://www.municoquimbo.cl/"],
+      laserena: ["Municipalidad de La Serena", "https://www.laserena.cl/"]
+    };
+
+    // [grupo, necesidad, título·entidad, resumen, "obligatorios||podrían pedirte", "pasos › separados", [[texto, url?]], tope RSH (0=sin), prioridad 1-3, estado, advertencia]
+    const R = [
+      ["m",0,"Medicamentos gratis y descuentos FONASA · MINSAL / FONASA","Medicamentos de la red pública según tu tratamiento y descuentos FONASA en farmacias en convenio. Pañales: ayuda municipal si existe.","Cédula vigente; inscripción en CESFAM (red pública); afiliación FONASA (descuentos)||Receta vigente; antecedentes médicos y socioeconómicos (pañales)","CESFAM: atención o receta y retiro en su farmacia › Descuentos: buscador FONASA por ubicación y medicamento › Pañales: consultar en CESFAM y, si falta apoyo, en DIDECO",[["Buscador FONASA","https://medicamentos.fonasa.cl/"],["Ficha oficial",V+"64/descuentos-medicamentos-fonasa"],["Presencial: CESFAM y DIDECO"]],0,1,"a"],
+      ["m",0,"Inscripción en CESFAM · FONASA / MINSAL","Inscripción gratuita en el centro de salud cercano: consultas, controles, vacunas y programas como EMPAM y PACAM.","Cédula; credencial FONASA; comprobante de domicilio||Certificado de traslado si vienes de otro consultorio","Ir a admisión/SOME con los documentos › Puedes iniciar por Ventanilla Única, pero confirma en el consultorio › Pregunta por controles y programas",[["Ficha oficial",V+"586/inscribirse-al-cesfam"],["Presencial: CESFAM de tu domicilio"]],0,2,"a"],
+      ["m",0,"Atención domiciliaria por dependencia severa (PADDS) · MINSAL","Atención de salud en casa para personas con dependencia severa y orientación a cuidadores. El estipendio del cuidador es un beneficio aparte.","Inscrito en CESFAM; dependencia severa acreditada (Índice de Barthel); cédula||FONASA y domicilio; estipendio: condiciones propias","Un familiar contacta al CESFAM › Pide evaluación › Visita domiciliaria del equipo › Ingreso si se confirma › Consulta aparte por el estipendio",[["Ficha atención domiciliaria",V+"294/atencion-domiciliaria-personas-dependencia-severa"],["Ficha estipendio",V+"332/pago-cuidadoras-personas-discapacidad-estipendio"],["Presencial: CESFAM"]],0,2,"a"],
+      ["m",1,"Subsidio de agua (SAP) y Subsidio Eléctrico · MDSF / Energía","SAP cubre entre 25% y 85% de la cuenta de agua según el hogar. El Subsidio Eléctrico descuenta la cuenta de luz.","SAP: RSH, residente de la comuna, al día o con convenio, jefe/a de hogar. Eléctrico: 18+, hasta 40% RSH, cliente residencial||Cédula; cartola RSH; última boleta","SAP: Depto. Social municipal con la boleta › Evaluación. Eléctrico: esperar convocatoria en el portal › ClaveÚnica › Postular › Ver resultado (también en ChileAtiende)",[["Subsidio eléctrico","https://www.subsidioelectrico.cl/"],["Ficha SAP",V+"342/subsidio-pago-consumo-agua-potable-alcantarillado-aguas-servidas"],["Presencial: Depto. Social municipal / ChileAtiende"]],0,3,"c"],
+      ["m",1,"Exención del derecho de aseo domiciliario · Municipalidad","Rebaja o exención municipal del pago de aseo. Las condiciones dependen de cada comuna.","Las de la ordenanza municipal||Cédula; liquidación de pensión; comprobante de domicilio; cartola RSH","Consultar si existe el beneficio › Pedir requisitos y fechas › Entregar antecedentes en Rentas, DIDECO o Depto. Social › Esperar resolución",[["Presencial: Rentas Municipales o DIDECO"]],0,2,"o","No hay norma nacional única: tener 60/65 años o recibir PGU no garantiza la exención."],
+      ["m",2,"Comedores solidarios y apoyo alimentario comunitario · Organizaciones locales","Comida gratuita o de bajo costo y, a veces, compañía. Depende de lo que exista en tu comuna.","Varían por comedor||Cédula; acreditar residencia; inscripción previa","Preguntar en DIDECO, oficina de personas mayores o junta de vecinos › Consultar dirección, horarios y requisitos › Inscribirte si corresponde",[["Presencial: DIDECO y juntas de vecinos"]],0,1,"o","No existe registro nacional de comedores. Los CEDIAM son otro servicio."],
+      ["m",2,"Ayudas sociales y entrega de alimentos · Municipalidad","Apoyo municipal de emergencia (alimentos, artículos básicos u otra ayuda) según recursos disponibles.","Cédula; RSH actualizado||Comprobante de pensión o ingresos; antecedentes de la emergencia","Ir a DIDECO o Depto. Social › Pedir entrevista con trabajador/a social › Explicar tu situación y presentar documentos › Esperar respuesta",[["Presencial: DIDECO / Depto. Social"]],0,1,"o","Las cajas de mercadería no son un beneficio estatal automático."],
+      ["m",2,"Programa Vínculos · MDSF (ejecución municipal)","Acompañamiento de 24 meses para personas mayores vulnerables: autonomía, redes y servicios. Puede incluir el Bono de Protección.","65+ años; vulnerabilidad según RSH; vivir solo o con una persona más||Se selecciona según criterios del programa","No es postulación abierta: te identifican y te invitan › Si te invitan, conversa con el equipo ejecutor (es gratis) › Dudas: municipalidad o SEREMI de Desarrollo Social, 800 104 777 opción 5",[["Ficha oficial",V+"317/apoyo-integral-adulto-mayor-vinculos"],["Programa","https://www.chileseguridadesyoportunidades.gob.cl/programa-vinculos"],["Presencial: Municipalidad"]],0,2,"o"],
+      ["m",2,"PACAM, alimentación complementaria · MINSAL","Entrega mensual gratuita de alimentos fortificados en el CESFAM para personas mayores que cumplan los criterios.","FONASA o PRAIS; 70+ años, o 60-69 / 65-69 con condiciones de MINSAL; inscrito en atención primaria; controles y vacunas al día||Cédula; certificado FONASA y de residencia","Ir al CESFAM, a SOME › Pedir orientación para ingresar › Si aprueban, presentar carné EMPAM y recibir tarjeta de retiro › Retirar cada mes",[["Ficha oficial",V+"314/programa-alimentacion-complementaria-adulta-adulto-mayor"],["Salud Responde","https://saludresponde.minsal.cl/programas-de-alimentacion-complementaria-pnac-y-pacam/"],["Presencial: CESFAM"]],0,2,"a","No es comedor ni canasta de emergencia."],
+
+      ["f",0,"Salas cuna y jardines infantiles gratuitos · JUNJI / Fundación Integra","Educación parvularia, cuidado y alimentación sin costo desde los primeros meses hasta los 6 años.","RUN o IPE del niño/a y datos del adulto responsable||RSH como priorización; otros antecedentes según el proceso","JUNJI: sistema de postulación regional o SIM Multipostulador › Integra: crear usuario en su plataforma › Elegir recintos preferidos › O postular presencial en el jardín más cercano",[["Postular JUNJI","https://junji.cl/postulaciones/sistema-de-postulacion/"],["Postular Integra","https://www.integra.cl/como-postular/"],["Presencial: jardines JUNJI e Integra"]],0,3,"c","Cada institución tiene calendario y cupos propios."],
+      ["f",1,"Subsidio Familiar (SUF) · MDSF / IPS","Aporte mensual por cada causante. SUF Automático (sin postular) o SUF tradicional (se solicita en la municipalidad).","Automático: menor de 18, hasta 40% RSH, condiciones de salud y escolaridad. Tradicional: hasta 60% RSH, sin previsión ni asignación familiar||Cédula; certificado de nacimiento, alumno regular o discapacidad","Revisar con tu RUN si el SUF Automático fue asignado › Tradicional: consultar en DIDECO o Depto. Social › Presentar antecedentes › Ver estado y pago en IPS",[["SUF Automático","https://www.sufautomatico.gob.cl/"],["Ficha oficial",V+"97/subsidio-familiar"],["Presencial: DIDECO / Depto. Social"]],60,2,"a","Los tramos de RSH de cada modalidad son distintos."],
+      ["f",1,"Subsidio Unificado al Empleo (SUE) · SENCE","Aporte estatal al empleo formal de jóvenes 18-24, mujeres 25-54, personas 55-64 y personas con discapacidad.","Grupo etario; trabajo formal con cotizaciones al día; renta bruta hasta 2,25 ingresos mínimos; 6 meses continuos u 8 discontinuos sin trabajo en 18 meses; hasta 40% RSH (no aplica a discapacidad)||ClaveÚnica para postular","Revisar condiciones en el portal › Ver si la postulación está abierta y si postula la persona o el empleador › Ingresar con ClaveÚnica › Revisar resultado y pago",[["Portal SUE","https://www.subsidioalempleo.cl/SUE/index.html"],["Preguntas frecuentes","https://www.subsidioalempleo.cl/SUE/preguntas_frecuentes.html"],["Orientación SENCE: *8088 o 600 712 0028"]],40,3,"c","Desde octubre de 2026 integra el Subsidio al Empleo Joven, el Bono al Trabajo de la Mujer y otro. Revisa el portal antes de postular."],
+
+      ["c",0,"Subsidio de Arriendo (DS 52) · MINVU / SERVIU","Aporte temporal que cubre parte del arriendo; tú pagas la diferencia.","18+; cédula; hasta 70% RSH; ahorro mínimo 4 UF; núcleo familiar (60+ pueden postular sin él); ingresos dentro del rango del llamado||Cuenta de ahorro para la vivienda","Con llamado abierto: Arriendo en Línea con RUT y ClaveÚnica › Revisar datos, completar y enviar › Ver resultados. O presencial en SERVIU",[["Arriendo en Línea","https://arriendoenlinea.minvu.cl/"],["Ficha MINVU",M+"beneficio/vivienda/arriendo-de-una-vivienda/"],["Presencial: SERVIU regional"]],70,3,"x","El llamado regular 2026 estuvo abierto del 7 de julio al 7 de agosto y hoy está cerrado. No es ayuda inmediata ni evita un desalojo."],
+      ["c",0,"Ayuda social de emergencia para arriendo o alojamiento · Municipalidad","Posible apoyo económico, orientación habitacional o derivación a alojamiento temporal, según los recursos municipales.","Cédula; RSH actualizado||Finiquito o comprobante de cesantía; contrato y pagos de arriendo; aviso de término o deuda","Ir a DIDECO o Depto. Social › Explicar que estás cesante y tu dificultad con el arriendo › Pedir entrevista social › Presentar antecedentes › Preguntar por emergencia habitacional u Oficina Municipal de Vivienda",[["Presencial: DIDECO / Depto. Social"]],0,1,"o","No existe pago nacional de arriendo por estar cesante; depende de cada municipalidad."],
+      ["c",1,"Seguro de Cesantía · AFC Chile","Pagos en dinero para quien pierde su empleo: primero la Cuenta Individual y, si no alcanza, el Fondo de Cesantía Solidario.","Estar cesante; cédula; documento de término (finiquito, carta); cuenta individual: 10 cotizaciones (indefinido) o 5 (plazo fijo/obra); fondo solidario: 10 cotizaciones en 24 meses y otras condiciones||Documento autorizado por la Inspección del Trabajo","Sucursal Virtual con RUT y ClaveÚnica o Clave AFC › Solicitar cobro y completar datos › Adjuntar finiquito › Enviar y revisar estado. O ir a una sucursal con cédula y finiquito",[["Sucursal Virtual","https://sucursalvirtual.afc.cl/"],["Requisitos","https://www.afc.cl/mi-seguro-de-cesantia/requisitos-y-documentos/"],["Presencial: sucursales AFC Chile"]],0,1,"a","Con Fondo Solidario debes mantener tu perfil en la BNE (ingresar al menos 3 veces por semana)."],
+      ["c",1,"Canastas o ayuda alimentaria municipal · Municipalidad","Entrega de alimentos para familias con dificultades económicas graves, según disponibilidad municipal.","Cédula; RSH actualizado||Finiquito o comprobante de cesantía; composición del hogar","Ir a DIDECO o Depto. Social › Pedir atención por falta de ingresos › Explicar tu situación familiar › Presentar documentos › Preguntar por canastas disponibles",[["Presencial: DIDECO / Depto. Social"]],0,1,"o","No es un beneficio nacional garantizado ni siempre incluye despacho a domicilio."],
+      ["c",1,"Comedores solidarios y ollas comunes · Organizaciones comunitarias","Comidas preparadas gratis o a bajo costo. Normalmente sin postulación estatal ni ClaveÚnica.","Suelen pedir solo datos básicos||Pueden priorizar a residentes del sector","Preguntar en junta de vecinos, parroquia o DIDECO qué ollas funcionan › Consultar ubicación y horarios › Ir en el horario informado",[["Presencial: juntas de vecinos, parroquias y DIDECO"]],0,1,"o","No hay registro nacional actualizado; los horarios los define cada organización."],
+      ["c",2,"OMIL: orientación y bolsa de empleo · Municipalidad / SENCE","Orientación e intermediación laboral gratuita: búsqueda de empleo, currículum y ofertas.","Cédula||Currículum, certificados y experiencia","Por internet: registrarte en la BNE con ClaveÚnica y postular › O ir a la OMIL con cédula y currículum y consultar ofertas",[["Bolsa Nacional de Empleo","https://www.bne.cl/"],["Presencial: OMIL de tu municipalidad"]],0,2,"a","Inscribirte en la BNE no es obligatorio para recibir orientación en la OMIL."],
+      ["c",2,"Ferias laborales SENCE · SENCE / BNE","Eventos gratuitos, presenciales o virtuales, donde empresas reciben postulaciones.","Cédula; currículum; registro en BNE para ferias virtuales||Experiencia y estudios","Ver calendario y elegir tu región › Confirmar fecha y modalidad › Actualizar tu currículum en la BNE › Asistir o postular en la plataforma",[["Ferias SENCE",S+"ferias-laborales-sence"],["BNE","https://www.bne.cl/"]],0,3,"c","Tienen fechas específicas: no están disponibles todo el año."],
+      ["c",2,"Talento Digital Reinvéntate · SENCE","Capacitación gratuita, sobre todo digital, para personas cesantes.","18+; cesante al postular; enseñanza media completa; 3 cotizaciones en 36 meses; ingreso bruto promedio hasta $1.200.000 (12 meses); ClaveÚnica||Acreditar cesantía al matricularte","Revisar cursos y convocatorias › Elegir cursos › Ingresar con ClaveÚnica y completar datos › Obtener comprobante de postulación",[["SENCE",S+"talento-digital-reinventate"],["Ficha oficial",V+"188/programa-reinventate"]],0,3,"c"],
+      ["c",2,"Fórmate para el Trabajo · SENCE","Cursos gratuitos de capacitación, con varias líneas y convocatorias.","Ficha general: 16+, hasta 60% RSH, sin otro curso SENCE en curso. Línea Sectorial: 18+, 8º básico aprobado||Requisitos propios en Construcción, Transporte, Cuidados y otras líneas","Revisar la línea y los cursos › Comprobar requisitos y cupos en tu región › Postular con ClaveÚnica o en una oficina regional de SENCE",[["Ficha oficial",V+"180/formate-trabajo"],["Línea sectorial",S+"formate-para-el-trabajo-sectorial"]],60,3,"c","Revisa la ficha específica del curso antes de postular."],
+
+      ["k",0,"Camiones aljibe · Municipalidad","Distribución de agua potable a sectores sin conexión suficiente o con problemas graves de abastecimiento.","Vivir en un sector con problemas de agua||Ubicación de la vivienda; número de familias; contacto de la directiva","Preguntar a la directiva si hay recorrido › Si no estás incluido, ir a DIDECO o a la Oficina de Emergencias › Informar ubicación y situación › Pedir evaluación o inclusión en un recorrido",[["Presencial: DIDECO / Oficina de Emergencias"]],0,1,"o","No hay frecuencia ni cantidad de litros nacional garantizada."],
+      ["k",1,"Materiales para proteger viviendas en invierno · Municipalidad","Posible ayuda municipal (materiales de emergencia) para viviendas precarias con filtraciones o humedad.","Cédula||RSH si corresponde; ubicación y fotos de los daños; visita domiciliaria","Ir a DIDECO o Depto. Social › Explicar el deterioro › Pedir evaluación social o habitacional › Facilitar la visita › Preguntar por materiales o programas",[["Presencial: DIDECO / Oficina de Emergencias"]],0,1,"o","No hay programa nacional que garantice nylon, zinc o madera; depende de cada municipio."],
+      ["k",1,"Ficha Básica de Emergencia (FIBE) · MDSF","Registro oficial de hogares afectados por incendios, inundaciones, temporales y otras emergencias, para orientar ayudas.","Hogar afectado; ficha aplicada en tu sector; un integrante mayor de 18 años||Datos del hogar, la vivienda y los daños","Ponte a salvo y sigue las instrucciones › Espera la visita de funcionarios acreditados › Entrega los datos › Si no estabas, llama a la municipalidad o al 800 104 777 opción 9",[["Ficha oficial",V+"329/ficha-basica-emergencia"],["SISE","https://sise.gob.cl/"],["Presencial: Municipalidad"]],0,1,"o","No se postula ni garantiza dinero, materiales o bonos."],
+      ["k",2,"Programa de Asentamientos Precarios · MINVU / SERVIU","Urbanización, radicación o relocalización para familias de campamentos, según cada territorio.","Vivir en un asentamiento que cumpla los criterios MINVU||Datos del hogar en catastros; participar en el diagnóstico","Ver si tu campamento está en el Catastro Nacional › Hablar con la directiva › Consultar al equipo de Asentamientos Precarios del SERVIU › Participar en reuniones",[["Catastro de campamentos",M+"catastro-campamentos-2022/"],["Presencial: SERVIU regional"]],0,3,"o","Estar en el catastro no entrega vivienda ni subsidio automático."],
+      ["k",2,"Fondo Solidario de Elección de Vivienda (DS 49) · MINVU / SERVIU","Subsidio para comprar o construir vivienda para familias vulnerables sin casa propia.","18+; cédula; hasta 40% RSH; no ser propietario; núcleo familiar; ahorro mínimo (10 UF en compra individual)||Requisitos propios en construcción y proyectos colectivos","Identificar tu modalidad › Revisar llamados vigentes › Mantener el RSH actualizado y reunir antecedentes › Pedir orientación en SERVIU o Entidad Patrocinante › Postular cuando haya llamado",[["Subsidio para comprar",M+"beneficio/vivienda/subsidio-para-comprar-una-vivienda-construida-de-hasta-950-uf-ds49/"],["Presencial: SERVIU y Entidades Patrocinantes"]],40,3,"c","No es exclusivo de campamentos."],
+
+      ["e",0,"Beca de Alimentación (BAES) · JUNAEB","Saldo mensual en tarjeta para comprar alimentos en locales con convenio.","Matrícula vigente en educación superior; hasta 60% (quintiles 1-3); gratuidad, CAE u otro beneficio de arancel; según presupuesto||Resultados del FUAS","No tiene postulación propia: completa el FUAS en el período › Revisa resultados de JUNAEB › Consulta el proveedor asignado › Activa la tarjeta",[["FUAS","https://postulacion.beneficiosestudiantiles.cl/fuas/"],["Ficha oficial","https://www.ayudamineduc.cl/ficha/beca-de-alimentacion-para-la-educacion-superior-baes"]],60,3,"c","Estar en esos tramos no garantiza recibirla."],
+      ["e",0,"Programa de Alimentación Escolar (PAE) · JUNAEB","Desayuno, almuerzo y colaciones para estudiantes de colegios adscritos (nivel escolar, no superior).","Estar matriculado en un establecimiento que participe del PAE||Criterios de priorización del colegio","Consultar si tu colegio participa › Hablar con el encargado del PAE o asistente social › Seguir sus indicaciones",[["Ficha oficial",C+"2095"],["Presencial: tu establecimiento"]],0,2,"o","No se postula por internet."],
+      ["e",1,"Tarjeta Nacional Estudiantil (TNE) · JUNAEB","Tarifa rebajada en transporte público durante todo el año.","Estudiante regular; cédula; inscripción por tu institución||Pago de emisión o revalidación","Primera vez: consultar el proceso en tu institución › Pagar › Foto › Retirar la tarjeta. Revalidar: confirmar inscripción › Pagar › Revalidar o pegar sello",[["TNE","https://www.tne.cl/"],["Ficha oficial",C+"10314"],["Presencial: Asuntos Estudiantiles"]],0,2,"c","No depende del tramo del RSH."],
+      ["e",1,"Becas municipales de transporte · Municipalidad","Ayuda económica municipal para pasajes entre el hogar y el lugar de estudio.","Cédula; RSH actualizado; certificado de alumno regular||Domicilio; notas; gastos de transporte","Revisar en el portal municipal si existe y sus fechas › Pedir el formulario en línea o en DIDECO › Completar y adjuntar › Enviar y consultar resultados",[["Presencial: DIDECO / Depto. de Educación"]],0,2,"o","Cada comuna decide si la ofrece."],
+      ["e",2,"Residencia Familiar Estudiantil (PRFE) · JUNAEB","Alojamiento en familia tutora, alimentación y apoyo pedagógico para quien debe trasladarse a estudiar.","Comuna con ruralidad de 50% o más; RSH y priorización JUNAEB; estudiar en institución reconocida||Condiciones según nivel educativo","Revisar la ficha y si tu comuna cumple › Ver períodos de postulación y renovación › Reunir documentos › Tramitar según la convocatoria",[["Ficha oficial",C+"4600"],["Portal de Becas","https://portalbecas.junaeb.cl/"]],0,3,"c","En educación superior es mayormente renovación."],
+      ["e",2,"Residencias universitarias o municipales · Instituciones y municipios","Cupos en residencias, hogares estudiantiles o apoyo para alojamiento, si tu institución o comuna lo ofrece.","Alumno regular; domicilio familiar lejano||RSH; situación económica; antecedentes académicos","Consultar en Asuntos Estudiantiles o Bienestar Estudiantil › Preguntar por cupos y fechas › Reunir antecedentes y postular. En municipios: DIDECO o Depto. de Educación",[["Presencial: Bienestar Estudiantil / DIDECO"]],0,3,"o","No hay programa único nacional."],
+      ["e",2,"Becas de Residencia Indígena (BRI) e Insular (BRINS) · JUNAEB","Aporte para arriendo a estudiantes de superior que deben trasladarse: BRI (ascendencia indígena acreditada por CONADI) y BRINS (residentes de Rapa Nui o Juan Fernández).","Matrícula en educación superior; RSH en el tramo JUNAEB; comuna de origen distinta a la de estudio; BRI: certificación CONADI; BRINS: residir en la isla||Documentos de residencia y matrícula","Entrar al Portal de Becas › Ver si la postulación o renovación está abierta › Elegir la beca › Completar datos y adjuntar documentos › Enviar y ver resultados",[["Ficha BRI",C+"12006"],["Ficha BRINS",C+"140884"],["Portal de Becas","https://portalbecas.junaeb.cl/"]],0,3,"c","Montos de referencia 2026: BRI $992.150 y BRINS $981.580. Confirma en las bases del proceso."]
+    ];
+
+    const $ = id => document.getElementById(id);
+    const K = "ras_ind";
+    let I = { v: {}, d: {}, l: 0, tf: [] }, t0 = 0, visto = 0;
+    try { I = { ...I, ...JSON.parse(localStorage.getItem(K)) }; } catch (e) {}
+    const guardar = () => { try { localStorage.setItem(K, JSON.stringify(I)); } catch (e) {} };
+
+    // Estado de cada tarjeta según la evidencia disponible (sin prometer elegibilidad)
+    function estado(r, t) {
+      if (r[9] === "x") return ["x", "Convocatoria cerrada"];
+      if (r[7] && t && t !== "nr")
+        return +t > r[7] ? ["n", "No cumple el requisito indicado"] : ["ok", "Requisitos preliminarmente compatibles"];
+      return ["rv", "Revisar requisito específico"];
+    }
+
+    function dibujarNecesidades() {
+      const g = document.forms.f.situacion.value;
+      $("necs").innerHTML = g
+        ? "<strong>¿Qué tipo de apoyo necesitas con mayor urgencia?</strong> (puedes marcar varios)<br>" +
+          G[g].map((n, i) => `<label><input type="checkbox" value="${i}"> ${n}</label>`).join("")
+        : "";
+    }
+
+    function tarjeta(o, pres, comuna) {
+      const [, n, ti, re, q, p, l, , , e, w] = o.r, [ob, po] = q.split("||"), i = o.i;
+      const rutas = [...l].sort((a, b) => (pres ? !!a[1] - !!b[1] : !a[1] - !b[1]));
+      const hayPres = l.some(x => !x[1]);
+      const mu = comuna === "otra" ? "tu municipalidad (busca su portal oficial)" : MU[comuna] ? `<a href="${MU[comuna][1]}" target="_blank" rel="noopener" data-l>${MU[comuna][0]}</a>` : "";
+      const on = x => I.v[i] === x ? " on" : "";
+      return `<article class="carta"><div>
+        <span class="verdecita">${E[e]}</span><span class="estado est-${o.s[0]}">${o.s[1]}</span>
+        <small>Necesidad: ${G[o.r[0]][n]}</small>
+        <h3>${ti}</h3><p>${re}</p>
+        <details><summary>Requisitos, documentos y procedimiento</summary>
+          <h4>Requisitos mínimos</h4><p>${ob}</p>
+          <h4>Documentos que podrían solicitarte</h4><p>${po}</p>
+          <h4>Procedimiento</h4><ol>${p.split(" › ").map(x => `<li>${x}</li>`).join("")}</ol>
+          ${w ? `<p class="aviso"><strong>Importante:</strong> ${w}</p>` : ""}
+        </details></div>
+        <div><div class="ruta">${rutas.map(a => a[1] ? `<a class="btn" data-l href="${a[1]}" target="_blank" rel="noopener">${a[0]} ↗</a>` : `<span class="pres">🏢 ${a[0]}</span>`).join("")}</div>
+        ${hayPres && mu ? `<p class="muni">Dirección y horarios de atención: portal oficial de ${mu}.</p>` : ""}
+        <div class="val">¿Esta recomendación responde a tu necesidad?<br>
+          <button data-v="s" data-i="${i}" class="${on("s").trim()}">Sí</button>
+          <button data-v="n" data-i="${i}" class="${on("n").trim()}">No es pertinente</button>
+          <button data-v="c" data-i="${i}" class="${on("c").trim()}">Pertinente, pero no cumplo requisitos</button><br>
+          <button data-d="${i}" class="${I.d[i] ? "on" : ""}">${I.d[i] ? "✔ Trámite realizado (confirmado por mí)" : "Ya realicé este trámite"}</button>
+        </div></div></article>`;
+    }
+
+    function mostrar() {
+      const f = document.forms.f, g = f.situacion.value, t = f.tramo_rsh.value, c = f.comuna.value, k = f.clave_unica.value;
+      const sel = [...f.querySelectorAll(".necs input:checked")].map(x => +x.value);
+      $("nota").innerHTML = t === "nr" ? '<p class="nota">Sin RSH o sin saber tu tramo no se bloquea ninguna ayuda: pide orientación en el Depto. Social o DIDECO de tu municipalidad para obtener o actualizar tu Registro Social de Hogares.</p>' : "";
+      if (!g) {
+        $("res").innerHTML = '<article class="carta"><div><span class="verdecita">Guía Rápida</span><h3>Selecciona una situación arriba</h3><p>Elige un perfil para ver las ayudas disponibles en Chile, ordenadas por urgencia. Cada tarjeta indica su estado, los requisitos y a dónde acudir.</p></div></article>';
+        return;
+      }
+      const filas = R.map((r, i) => ({ r, i, s: estado(r, t) })).filter(o => o.r[0] === g);
+      filas.forEach(o => o.w = (o.s[0] === "n" ? 20 : 0) + (o.r[9] === "x" ? 10 : 0) + (!sel.length || sel.includes(o.r[1]) ? 0 : 5) + o.r[8]);
+      filas.sort((a, b) => a.w - b.w);
+      $("res").innerHTML = filas.map(o => tarjeta(o, k === "no" || k === "pres", c)).join("");
+    }
+
+    function panel() {
+      const v = Object.values(I.v), n = x => v.filter(y => y === x).length, s = n("s"), u = s + n("n");
+      const prom = I.tf.length ? Math.round(I.tf.reduce((a, b) => a + b, 0) / I.tf.length) + " s (promedio de " + I.tf.length + " sesión/es)" : "sin datos";
+      $("panel").innerHTML = `<ul>
+        <li>Tiempo para encontrar una oportunidad (hasta abrir la primera ficha o ruta, no hasta completar el trámite): ${prom}</li>
+        <li>Oportunidades pertinentes: ${u ? Math.round(100 * s / u) + "% (" + s + " de " + u + " respuestas válidas)" : "sin datos"}. Aparte, "pertinente pero no cumplo requisitos": ${n("c")}</li>
+        <li>Derivaciones iniciadas (clics en enlaces oficiales; un clic no prueba que se completó el trámite): ${I.l}</li>
+        <li>Derivaciones completadas: ${Object.keys(I.d).length}</li></ul>`;
+    }
+
+    function borrar() {
+      I = { v: {}, d: {}, l: 0, tf: [] };
+      try { localStorage.removeItem(K); } catch (e) {}
+      mostrar(); panel();
+    }
+
+    function primeraRuta() {
+      if (t0 && !visto) { visto = 1; I.tf.push(Math.round((Date.now() - t0) / 1000)); }
+    }
+
+    document.forms.f.addEventListener("change", e => {
+      t0 = t0 || Date.now(); // inicio del formulario
+      if (e.target.name === "situacion") dibujarNecesidades();
+      mostrar();
+    });
+
+    $("res").addEventListener("click", e => {
+      const b = e.target.closest("[data-v],[data-d]"), a = e.target.closest("[data-l]");
+      if (e.target.closest("summary")) primeraRuta();
+      if (a) { I.l++; primeraRuta(); }
+      if (b && b.dataset.v) {
+        I.v[b.dataset.i] = b.dataset.v;
+        b.parentNode.querySelectorAll("[data-v]").forEach(x => x.classList.toggle("on", x === b));
+      }
+      if (b && b.dataset.d) {
+        I.d[b.dataset.d] ? delete I.d[b.dataset.d] : I.d[b.dataset.d] = 1;
+        b.classList.toggle("on", !!I.d[b.dataset.d]);
+        b.textContent = I.d[b.dataset.d] ? "✔ Trámite realizado (confirmado por mí)" : "Ya realicé este trámite";
+      }
+      guardar(); panel();
+    });
+
+    mostrar(); panel();
+  </script>
+</body>
+</html>
